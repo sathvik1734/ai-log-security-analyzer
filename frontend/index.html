@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AI Log Security Analyzer</title>
+    <style>
+        body {
+            font-family: 'Segoe UI';
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            margin: 0;
+            padding: 0;
+        }
+
+        .container {
+            width: 60%;
+            margin: 50px auto;
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        h2 {
+            text-align: center;
+        }
+
+        input {
+            padding: 10px;
+        }
+
+        button {
+            padding: 12px 25px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: 0.3s;
+            margin: 5px;
+        }
+
+        button:hover {
+            background: #5a67d8;
+        }
+
+        .section {
+            margin-top: 20px;
+        }
+
+        .card {
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 10px;
+        }
+
+        .low { background: #d4edda; color: green; }
+        .medium { background: #fff3cd; color: orange; }
+        .high { background: #f8d7da; color: red; }
+
+        .masked {
+            background: #f1f1f1;
+            padding: 10px;
+            border-radius: 8px;
+            white-space: pre-wrap;
+        }
+
+        ul {
+            padding-left: 20px;
+        }
+
+        .loading {
+            display: none;
+            color: #333;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h2>🔐 AI Log Security Analyzer</h2>
+
+    <input type="file" id="fileInput">
+    <br><br>
+
+    <!-- ✅ BUTTONS -->
+    <button onclick="upload()">Analyze</button>
+    <button onclick="downloadReport()">Download Report</button>
+
+    <div class="loading" id="loading">⏳ Analyzing...</div>
+
+    <div class="section">
+        <h3>⚠ Risk Level</h3>
+        <div id="riskBox" class="card"></div>
+    </div>
+
+    <div class="section">
+        <h3>🧠 Insights</h3>
+        <ul id="insights"></ul>
+    </div>
+
+    <div class="section">
+        <h3>🔒 Masked Output</h3>
+        <div id="masked" class="masked"></div>
+    </div>
+
+    <div class="section">
+        <h3>🚨 Risky Lines</h3>
+        <ul id="riskLines"></ul>
+    </div>
+
+</div>
+
+<script>
+
+// 🔍 ANALYZE FUNCTION
+async function upload() {
+    const fileInput = document.getElementById('fileInput');
+    const file = fileInput.files[0];
+
+    if (!file) {
+        alert("Select a file first!");
+        return;
+    }
+
+    document.getElementById("loading").style.display = "block";
+
+    const formData = new FormData();
+    formData.append("file", file);
+
+    const response = await fetch("http://127.0.0.1:5000/analyze", {
+        method: "POST",
+        body: formData
+    });
+
+    const data = await response.json();
+
+    document.getElementById("loading").style.display = "none";
+
+    // Risk box
+    const riskBox = document.getElementById("riskBox");
+    riskBox.innerText = data.risk_level.toUpperCase();
+    riskBox.className = "card " + data.risk_level;
+
+    // Insights
+    const insightsList = document.getElementById("insights");
+    insightsList.innerHTML = "";
+    data.insights.forEach(i => {
+        const li = document.createElement("li");
+        li.innerText = i;
+        insightsList.appendChild(li);
+    });
+
+    // Masked output
+    document.getElementById("masked").innerText = data.masked_output;
+
+    // Risk lines
+    const list = document.getElementById("riskLines");
+    list.innerHTML = "";
+
+    data.findings.forEach(f => {
+        const li = document.createElement("li");
+        li.innerText = `Line ${f.line} → ${f.type} (${f.risk})`;
+
+        if (f.risk === "critical") li.style.color = "red";
+        else if (f.risk === "high") li.style.color = "orange";
+        else li.style.color = "green";
+
+        list.appendChild(li);
+    });
+}
+
+// 📥 DOWNLOAD FUNCTION
+function downloadReport() {
+    const data = document.getElementById("masked").innerText;
+
+    if (!data) {
+        alert("Analyze first before downloading!");
+        return;
+    }
+
+    const blob = new Blob([data], { type: "text/plain" });
+    const url = URL.createObjectURL(blob);
+
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "security_report.txt";
+    a.click();
+}
+
+</script>
+
+</body>
+</html>
