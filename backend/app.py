@@ -4,6 +4,7 @@ from detector import detect_sensitive_data
 from risk_engine import assign_risk
 from ai_summary import generate_summary
 import re
+import os   # ✅ added
 
 app = Flask(__name__)
 CORS(app)
@@ -37,8 +38,9 @@ def analyze():
         "risk_score": score,
         "risk_level": level,
         "insights": insights,
-        "masked_output": masked   # 🔥 NEW FIELD
+        "masked_output": masked
     })
 
+# ✅ DEPLOYMENT FIX
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)))
